@@ -355,6 +355,25 @@ do
     check(not em:can_drop({ C(4, 2) }, "found", 1), "a foundation still wants an Ace")
     em.waste = { C(5, 0) }
     check(em:move("waste", nil, 1, "tab", 1) and #em.tab[1] == 1, "the waste's 5 into an empty column")
+    -- No dealing while a column is empty (Spider's rule), drawing or
+    -- turning the waste over; the Windows 7 mode deals as always.
+    local dl = klondike.new({ suits = 4, draw = 1, timed = false }):deal(3)
+    check(not dl:deal_blocked(), "all seven columns full: the stock deals")
+    local before = #dl.stock
+    check(dl:draw() and #dl.stock == before - 1, "a card dealt")
+    dl.tab[4] = {}
+    check(dl:deal_blocked() and not dl:draw() and #dl.stock == before - 1, "a column empty: no deal")
+    local blocked_hint = false
+    for _, m in ipairs(dl:hints()) do if m.from.kind == "stock" then blocked_hint = true end end
+    check(not blocked_hint, "no hint to deal while a column is empty")
+    dl.stock, dl.waste = {}, { C(5, 0) }
+    check(not dl:draw() and #dl.waste == 1, "nor turn the waste over")
+    dl.tab[4] = { C(12, 1) }
+    check(not dl:deal_blocked() and dl:draw() and #dl.stock == 1, "column filled: the waste turns over")
+    local w7d = require("game.win7").new({ draw = 1 })
+    w7d:deal(3)
+    w7d.tab[4] = {}
+    check(not w7d:deal_blocked() and w7d:draw(), "Windows 7 mode: deals with a column empty")
     -- Hints don't offer runs that can't be picked up.
     local hr = blank_k(4)
     hr.tab[1] = { C(2, 0, false), C(7, 1), C(6, 3) }
@@ -698,6 +717,16 @@ if game and game.current then
         local k = game.current()
         check(k.scoring == "klondike" and k.suits == 2, "the Klondike mode, 2 suits")
         game.update(1); game.draw()
+        -- A click on the stock with a column empty: no deal, a message instead.
+        local col7 = k.tab[7]
+        k.tab[7] = {}
+        local n_stock = #k.stock
+        game.mousepressed(game.layout().stock.x + 10, game.layout().stock.y + 10, "left", 1)
+        game.mousereleased(game.layout().stock.x + 10, game.layout().stock.y + 10, "left")
+        game.draw()
+        check(#k.stock == n_stock, "Klondike mode: the stock click refused with a column empty")
+        game.keypressed("return", false)   -- OK
+        k.tab[7] = col7
         game.mousepressed(game.layout().stock.x + 10, game.layout().stock.y + 10, "left", 1)
         game.quit()
         check(#(sp.storage_read("klondike_saved") or "") > 50, "its game saved under its own name")

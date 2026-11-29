@@ -292,8 +292,12 @@ function M:flip(index)
     return true
 end
 
+-- Whether the stock is closed for now (the Klondike mode: while a column
+-- is empty). Always open here.
+function M:deal_blocked() return false end
+
 function M:draw()
-    if self.over then return false end
+    if self.over or self:deal_blocked() then return false end
     if #self.stock == 0 then
         if #self.waste == 0 then return false end
         self:start()
@@ -452,7 +456,7 @@ function M:hints()
         end
     end
     -- The stock.
-    if #self.stock > 0 or #self.waste > 0 then add_hint("stock", nil, nil, nil, nil, 5) end
+    if (#self.stock > 0 or #self.waste > 0) and not self:deal_blocked() then add_hint("stock", nil, nil, nil, nil, 5) end
     table.sort(list, function(a, b) return a.rank < b.rank end)
     return list
 end
