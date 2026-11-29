@@ -347,6 +347,16 @@ local function confirm_give_up(what, fn)
     end)
 end
 
+-- A click on the stock. The Klondike mode won't deal while a column is
+-- empty, and says why, as Spider does.
+local function draw_stock()
+    if g.deal_blocked and not g.over and g:deal_blocked() then
+        message("Solitaire", { "You can't deal while a column is empty.", "Put a card in every column first." }, { "OK" })
+        return false
+    end
+    return g:draw()
+end
+
 local function show_hint()
     if not g.win7 or g.over then return end
     local list = g:hints()
@@ -616,7 +626,7 @@ function game.mousepressed(x, y, button, clicks)
     local kind, index, i = table_.hit(L, g, x, y)
     if not kind then return end
     if kind == "stock" then
-        g:draw()
+        draw_stock()
         return
     end
     local p = g:pile(kind, index)
@@ -704,7 +714,7 @@ local function kb_select()
         return
     end
     local p = g:pile(kind, index)
-    if kind == "stock" then g:draw(); return end
+    if kind == "stock" then draw_stock(); return end
     if #p == 0 then return end
     if kind == "tab" and not p[#p].up then g:flip(index); kb.i = #p; return end
     local i = kind == "tab" and (kb.i or #p) or #p
@@ -736,7 +746,7 @@ function game.keypressed(k, isrepeat)
     end
     if k == "space" or k == "return" or k == "pad a" then kb_init(); kb_clamp(); kb_select(); return end
     if k == "pad b" then if kb then kb.held = nil end; return end
-    if k == "pad x" then g:draw(); return end
+    if k == "pad x" then draw_stock(); return end
     if k == "pad y" then g:autoplay(); check_win(); return end
     if k == "pad leftshoulder" then
         -- To the foundation: the card under the cursor's pile top.

@@ -13,7 +13,8 @@
 -- together when they're all one suit in order (7D 6D 5D): from a column
 -- of 7D 6D 5S 4D only the 4D can be picked up. Single cards always move.
 -- And, as in Spider, any card (or run) can go into an empty column, not
--- just a King. The foundations are as always: Aces first.
+-- just a King, and the stock can't be dealt from (or turned over) while
+-- any column is empty. The foundations are as always: Aces first.
 --
 -- Foundations build up by suit from the Ace as always; with fewer suits,
 -- several foundations hold the same suit. Its statistics are kept apart
@@ -71,6 +72,14 @@ function M:can_pick(kind, index, i)
         if p[k].suit ~= p[i].suit or p[k].rank ~= p[k - 1].rank - 1 then return false end
     end
     return true
+end
+
+-- As in Spider: no dealing while a column is empty.
+function M:deal_blocked()
+    for t = 1, 7 do
+        if #self.tab[t] == 0 then return true end
+    end
+    return false
 end
 
 function M.restore(text) return win7.restore(text, M) end

@@ -154,7 +154,8 @@ hearts, the 10 of spades or the 10 of clubs. Cards only move together when they'
 (7♦ 6♦ 5♦), as in Spider: from 7♦ 6♦ 5♠ 4♦ only the 4♦ can be picked up.
 Single cards always move. Any card or run can go into an empty column,
 not just a King (also from Spider); the foundations still start with an
-Ace.
+Ace. And as in Spider, the stock won't deal (or turn the waste over)
+while any of the seven columns is empty: fill them all first.
 
 Foundations build up by suit from the Ace, so with fewer suits several
 hold the same one. Statistics are kept for each number of suits
