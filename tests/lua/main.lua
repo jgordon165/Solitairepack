@@ -318,7 +318,12 @@ do
     four.tab[1] = { C(10, 3) }
     check(four:can_drop({ C(9, 3) }, "tab", 1), "4 suits: the same suit (9S on 10S)")
     check(four:can_drop({ C(9, 1) }, "tab", 1) and four:can_drop({ C(9, 2) }, "tab", 1), "4 suits: either red")
-    check(not four:can_drop({ C(9, 0) }, "tab", 1), "4 suits: not the other black suit (9C on 10S)")
+    check(four:can_drop({ C(9, 0) }, "tab", 1), "4 suits: the other suit of the same colour too (9C on 10S)")
+    four.tab[3] = { C(10, 1) }
+    check(four:can_drop({ C(9, 2) }, "tab", 3), "4 suits: 9H on 10D")
+    check(not four:can_drop({ C(8, 0) }, "tab", 3) and not four:can_drop({ C(10, 1) }, "tab", 3), "4 suits: still one rank down")
+    four.tab[4] = { C(10, 0), C(9, 3) }
+    check(not four:can_pick("tab", 4, 1), "4 suits: 10C 9S, built on each other, don't move together")
     four.tab[2] = { C(6, 1, false), C(9, 3), C(8, 3) }
     check(four:move("tab", 2, 2, "tab", 1) and #four.tab[1] == 3, "4 suits: a same-suit run moved")
     local hint_ok = false
