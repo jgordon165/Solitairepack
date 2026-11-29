@@ -148,10 +148,9 @@ suits**, as the later Windows Spider offers (`scripts/game/klondike.lua`):
 - **2 suits:** spades and hearts, two of each card.
 - **1 suit:** four sets of spades.
 
-With any number of suits, a card goes on a column one rank higher either
-of the other colour (as in Klondike) or of the same suit (as in Spider):
-the 9 of spades on the 10 of hearts or on the 10 of spades, but not on the
-10 of clubs. Cards only move together when they're all one suit in order
+With any number of suits, a card goes on any card one rank higher,
+whatever its suit or colour, as in Spider: the 9 of spades on the 10 of
+hearts, the 10 of spades or the 10 of clubs. Cards only move together when they're all one suit in order
 (7♦ 6♦ 5♦), as in Spider: from 7♦ 6♦ 5♠ 4♦ only the 4♦ can be picked up.
 Single cards always move. Any card or run can go into an empty column,
 not just a King (also from Spider); the foundations still start with an

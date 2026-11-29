@@ -7,9 +7,9 @@
 --   2 suits  spades and hearts, two of each card.
 --   1 suit   four sets of spades.
 --
--- Columns build down one rank at a time onto a card of the other colour,
--- as in Klondike, or onto one of the same suit, as in Spider (so with
--- 1 suit, always the same suit). But, as in Spider, cards only move
+-- Columns build down one rank at a time onto any card, whatever its suit
+-- or colour, as in Spider (the 9S goes on the 10H, 10S or 10C). But, as
+-- in Spider, cards only move
 -- together when they're all one suit in order (7D 6D 5D): from a column
 -- of 7D 6D 5S 4D only the 4D can be picked up. Single cards always move.
 -- And, as in Spider, any card (or run) can go into an empty column, not
@@ -30,8 +30,6 @@ M.SUIT_SETS = {
     [4] = { 0, 1, 2, 3 },   -- clubs, diamonds, hearts, spades
 }
 
-local function red(c) return c.suit == 1 or c.suit == 2 end
-
 -- opts: draw (1 or 3), timed, suits (1, 2 or 4).
 function M.new(opts)
     opts = opts or {}
@@ -50,8 +48,8 @@ function M:new_deck()
     return deck
 end
 
--- Builds down onto the other colour or the same suit. Everything else as
--- in the Windows 7 mode.
+-- Builds down by rank alone, any suit. Everything else as in the Windows 7
+-- mode.
 function M:can_drop(cards, kind, index)
     if kind ~= "tab" then return win7.can_drop(self, cards, kind, index) end
     local first = cards[1]
@@ -59,8 +57,7 @@ function M:can_drop(cards, kind, index)
     local p = self.tab[index]
     local t = p[#p]
     if not t then return true end   -- any card into an empty column
-    if not t.up or first.rank ~= t.rank - 1 then return false end
-    return red(t) ~= red(first) or t.suit == first.suit
+    return t.up and first.rank == t.rank - 1
 end
 
 -- What can be picked up: one card from the waste or a foundation; from a
@@ -84,8 +81,5 @@ M.SAVE_KEY = "klondike_saved"
 
 -- "1 suit", "2 suits", "4 suits".
 function M.suits_name(n) return n .. (n == 1 and " suit" or " suits") end
-
--- Only for the tests: the colour rule this mode uses.
-M.red = red
 
 return M
