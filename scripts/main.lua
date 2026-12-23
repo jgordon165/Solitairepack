@@ -39,6 +39,9 @@ local bar          -- the menu bar
 local make_bar     -- (defined with the commands)
 local modal        -- the open dialog, if any
 local drag         -- the cards being dragged
+local glide        -- cards a single click sent, sliding to their new place
+local click_cycle  -- the last single click's move: { card, moves, tried }
+local click_moved  -- the last press was a single click that moved cards
 local kb           -- the keyboard / controller cursor
 local win          -- the cascade, once the game is won
 local deal_count = 0
@@ -152,6 +155,7 @@ local DEAL_CARD_TIME = 0.035   -- seconds a card (the original went as fast as t
 
 local function fresh_game(animate)
     drag, win, hint = nil, nil, nil
+    glide, click_cycle, click_moved = nil, nil, false
     hint_index, auto_t = 0, 0
     if kb then kb.held = nil end
     dealing, deal_t = animate and 0 or nil, 0
@@ -389,7 +393,7 @@ end
 
 local commands = {
     deal = function() confirm_give_up("Deal a new game?", function() game.deal() end) end,
-    undo = function() if g:undo() then drag, hint = nil, nil end end,
+    undo = function() if g:undo() then drag, hint, glide, click_cycle = nil, nil, nil, nil end end,
     hint = show_hint,
     ["restart this game"] = function() confirm_give_up("Restart this game?", function() game.deal(true) end) end,
     statistics = show_stats,
@@ -597,9 +601,52 @@ local function start_drag(kind, index, i, px, py)
     for k = i, #cs do drag.rects[#drag.rects + 1] = { dx = cs[k].x - cs[i].x, dy = cs[k].y - cs[i].y } end
 end
 
+-- Windows 7 / Klondike modes: a click on cards, without dragging them,
+-- sends them where g:click_targets says, as Windows 7 Spider does.
+-- Clicking the same cards again (nothing else done since) sends them on
+-- to the next place, round and round.
+local GLIDE_TIME = 0.14
+
+local function pile_key(kind, index) return kind .. (index or "") end
+
+local function single_click(d)
+    local card = d.run[1]
+    local c = click_cycle
+    local again = c and c.card == card and c.moves == g.moves
+    -- A foundation's card only moves on from a click that sent it there.
+    if d.kind == "found" and not again then return end
+    local tried = again and c.tried or { [pile_key(d.kind, d.index)] = true }
+    local list = g:click_targets(d.kind, d.index, d.i)
+    local pick
+    for _, t in ipairs(list) do
+        if not tried[pile_key(t.kind, t.index)] then pick = t; break end
+    end
+    if not pick and again and list[1] then
+        -- Every place tried: round again.
+        tried = { [pile_key(d.kind, d.index)] = true }
+        pick = list[1]
+    end
+    if not pick then click_cycle = nil; return end
+    local from = {}
+    local cs = table_.pile_cards(L, g, d.kind, d.index)
+    for k = d.i, #cs do from[#from + 1] = { x = cs[k].x, y = cs[k].y } end
+    if not g:move(d.kind, d.index, d.i, pick.kind, pick.index) then return end
+    tried[pile_key(pick.kind, pick.index)] = true
+    click_cycle = { card = card, moves = g.moves, tried = tried }
+    click_moved = true
+    local dest = table_.pile_cards(L, g, pick.kind, pick.index)
+    local first = #dest - #d.run + 1
+    local to = {}
+    for k = first, #dest do to[#to + 1] = { x = dest[k].x, y = dest[k].y } end
+    glide = { kind = pick.kind, index = pick.index, i = first, run = d.run, from = from, to = to, t = 0 }
+    check_win()
+    if win then glide = nil end
+end
+
 local function finish_drag()
     local d = drag
     drag = nil
+    if d and not d.moved and g.win7 then single_click(d); return end
     if not d or not d.moved then return end
     local kind, index = drop_target(d.run, d.x, d.y)
     if kind then g:move(d.kind, d.index, d.i, kind, index) end
@@ -623,14 +670,24 @@ function game.mousepressed(x, y, button, clicks)
         return
     end
     if button ~= "left" then return end
+    glide = nil
     local kind, index, i = table_.hit(L, g, x, y)
+    -- The second press of a double click whose first press already moved
+    -- the cards (a single click) does nothing, unless it's on those cards
+    -- again, sending them on.
+    local follow = click_moved and clicks and clicks >= 2
+    click_moved = false
+    if follow then
+        local p = kind and g:pile(kind, index)
+        if not (p and i and click_cycle and p[i] == click_cycle.card) then return end
+    end
     if not kind then return end
     if kind == "stock" then
         draw_stock()
         return
     end
     local p = g:pile(kind, index)
-    if clicks and clicks >= 2 and i == #p then
+    if clicks and clicks >= 2 and i == #p and not follow then
         if g:to_foundation(kind, index) then drag = nil; check_win(); return end
     end
     if kind == "tab" and i and i == #p and not p[i].up then
@@ -722,6 +779,7 @@ local function kb_select()
 end
 
 function game.keypressed(k, isrepeat)
+    glide, click_moved = nil, false
     if dealing then finish_deal() end
     if win then if not isrepeat then end_win() end; return end
     if modal then modal:keypressed(k); return end
@@ -769,6 +827,10 @@ function game.update(dt)
         return
     end
     game.last_dt = dt   -- the cascade runs in game.draw, at this frame's pace
+    if glide then
+        glide.t = glide.t + dt
+        if glide.t >= GLIDE_TIME then glide = nil end
+    end
     if hint then
         hint.t = hint.t + dt
         if hint.t > 2.0 then hint = nil end
@@ -816,6 +878,20 @@ local function draw_status()
         w31.text(8, y + 4, sp.string(106) or "Click or press Esc to stop...")
     elseif g.bonus > 0 then
         w31.text(8, y + 4, (sp.string(107) or "Bonus: ") .. g.bonus)
+    end
+end
+
+-- The cards a single click sent, on their way.
+local function draw_glide()
+    if not glide then return end
+    local t = math.min(1, glide.t / GLIDE_TIME)
+    t = 1 - (1 - t) * (1 - t)   -- easing out
+    for k, c in ipairs(glide.run) do
+        local f, d = glide.from[k], glide.to[k]
+        local x = f.x + (d.x - f.x) * t
+        local y = f.y + (d.y - f.y) * t
+        decor.shadow(k == 1 and "lifted" or "overlap", x, y, cards.W, cards.H)
+        cards.draw_face(c, x, y)
     end
 end
 
@@ -904,7 +980,9 @@ function game.draw()
     decor.draw_satin(L.area.x, L.area.y, L.area.w, L.area.h)
     local held = drag and drag.moved and not S.outline and drag or nil
     if kb and kb.held and not drag then held = nil end
+    if glide and not held then held = glide end
     table_.draw(L, g, S.back, held, anim.frame, dealing)
+    draw_glide()
     draw_dragged()
     draw_cursor()
     draw_hint()

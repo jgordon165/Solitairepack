@@ -278,6 +278,48 @@ function M:move(from_kind, from_index, i, to_kind, to_index)
     return true
 end
 
+-- ---- single click ------------------------------------------------------------------------
+
+-- Where a single click sends the cards from kind/index/i (Windows 7 Spider's
+-- click-to-move), best first, as { kind, index }:
+--   1. a foundation, for one card;
+--   2. a column whose top card is the same suit (the Klondike mode builds
+--      on any suit, so this keeps runs of one suit together);
+--   3. any other column that takes them;
+--   4. the first empty column, unless the cards are a whole column already.
+-- The pile they're in isn't one of them.
+function M:click_targets(kind, index, i)
+    local p = self:pile(kind, index)
+    if not p or not self:can_pick(kind, index, i) then return {} end
+    local run = {}
+    for k = i, #p do run[#run + 1] = p[k] end
+    local first = run[1]
+    local list = {}
+    local function here(k, n) return k == kind and n == index end
+    if #run == 1 then
+        for f = 1, 4 do
+            if not here("found", f) and self:can_drop(run, "found", f) then
+                list[#list + 1] = { kind = "found", index = f }
+                break
+            end
+        end
+    end
+    local same, other, empty = {}, {}, nil
+    for t = 1, 7 do
+        if not here("tab", t) and self:can_drop(run, "tab", t) then
+            local q = self.tab[t]
+            local top = q[#q]
+            if not top then empty = empty or t
+            elseif top.suit == first.suit then same[#same + 1] = t
+            else other[#other + 1] = t end
+        end
+    end
+    for _, t in ipairs(same) do list[#list + 1] = { kind = "tab", index = t } end
+    for _, t in ipairs(other) do list[#list + 1] = { kind = "tab", index = t } end
+    if empty and not (kind == "tab" and i == 1) then list[#list + 1] = { kind = "tab", index = empty } end
+    return list
+end
+
 -- A face-down top card only stays face down in a saved game from before;
 -- clicking it turns it up.
 function M:flip(index)

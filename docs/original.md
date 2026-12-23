@@ -146,8 +146,10 @@ The Windows 7 mode (Options > Scoring > Windows 7) is Klondike as the
 Vista / 7 Solitaire plays it, in its own rules module
 (`scripts/game/win7.lua`, statistics in `win7_stats.lua`): unlimited undo,
 hints, automatic turning up of uncovered cards, auto-complete, Restart
-this game, statistics, and saving a game in progress to carry on next
-time. Its scoring follows the Windows standard listed above, with no limit
+this game, statistics, saving a game in progress to carry on next time,
+and Windows 7 Spider's single click (`click_targets`: a click without a
+drag sends the cards to a foundation, a same-suit column, another column
+or an empty one, in that order; clicking again sends them on). Its scoring follows the Windows standard listed above, with no limit
 on passes.
 
 From the later Windows card games, off the original's path (Options, below
