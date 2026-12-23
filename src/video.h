@@ -36,6 +36,10 @@ public:
     // Limits drawing to a rectangle of the canvas; w <= 0 lifts the limit.
     void clip(int x, int y, int w, int h);
     void fill(int x, int y, int w, int h, uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255);
+    // Turns what's drawn in the rectangle into its negative (as SOL.EXE's
+    // PatBlt with DSTINVERT). A renderer without custom blending (the
+    // software one) shades it dark blue instead. Returns whether it inverted.
+    bool invert(int x, int y, int w, int h);
     // Built-in fonts, so the port can show text without the original's:
     // Small, 3x5 (digits, A-Z, a little punctuation); System, proportional
     // and bold in the style of the Windows 3.x System font (font_system.h).

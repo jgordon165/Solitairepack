@@ -280,14 +280,11 @@ end
 
 -- ---- single click ------------------------------------------------------------------------
 
--- Where a single click sends the cards from kind/index/i (Windows 7 Spider's
--- click-to-move), best first, as { kind, index }:
---   1. a foundation, for one card;
---   2. a column whose top card is the same suit (the Klondike mode builds
---      on any suit, so this keeps runs of one suit together);
---   3. any other column that takes them;
---   4. the first empty column, unless the cards are a whole column already.
--- The pile they're in isn't one of them.
+-- The places the cards from kind/index/i can go, for Windows 7 Spider's
+-- click to pick (main.lua shows them as negatives), as { kind, index }:
+-- a foundation (one card only), the columns that take them (same suit
+-- first), and the first empty column unless the cards are a whole column
+-- already. The pile they're in isn't one of them.
 function M:click_targets(kind, index, i)
     local p = self:pile(kind, index)
     if not p or not self:can_pick(kind, index, i) then return {} end
