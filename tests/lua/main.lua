@@ -374,6 +374,28 @@ do
     w7d:deal(3)
     w7d.tab[4] = {}
     check(not w7d:deal_blocked() and w7d:draw(), "Windows 7 mode: deals with a column empty")
+    -- Single click (Windows 7 Spider): where the cards go, best first.
+    local sc = blank_k(4)
+    sc.tab[1] = { C(10, 0) }            -- 10C
+    sc.tab[2] = { C(10, 3) }            -- 10S
+    sc.tab[3] = { C(2, 1, false), C(9, 3) }
+    sc.found[1] = { C(1, 3), C(2, 3), C(3, 3), C(4, 3), C(5, 3), C(6, 3), C(7, 3), C(8, 3) }
+    local tg = sc:click_targets("tab", 3, 2)
+    check(#tg == 4 and tg[1].kind == "found" and tg[2].index == 2 and tg[3].index == 1 and tg[4].index == 4,
+          "9S: the foundation, then 10S (same suit), then 10C, then an empty column")
+    tg = sc:click_targets("tab", 2, 1)
+    local only_tabs = true
+    for _, t in ipairs(tg) do if t.kind == "tab" and #sc.tab[t.index] == 0 then only_tabs = false end end
+    check(only_tabs, "a whole column isn't sent to an empty one")
+    sc.tab[5] = { C(4, 1, false), C(8, 2), C(7, 2) }
+    tg = sc:click_targets("tab", 5, 2)
+    check(#tg == 2 and tg[1].index == 3 and tg[2].index == 4 and tg[2].kind == "tab",
+          "a run (8H 7H): no foundation; onto 9S, then the empty column")
+    sc.tab[6] = { C(7, 1), C(6, 3) }
+    check(#sc:click_targets("tab", 6, 1) == 0, "nothing for a run that can't be picked up")
+    sc.waste = { C(9, 0) }
+    tg = sc:click_targets("waste", nil, 1)
+    check(tg[1] and tg[1].kind == "tab" and tg[1].index == 1, "the waste's 9C: 10C first")
     -- Hints don't offer runs that can't be picked up.
     local hr = blank_k(4)
     hr.tab[1] = { C(2, 0, false), C(7, 1), C(6, 3) }
@@ -727,6 +749,32 @@ if game and game.current then
         check(#k.stock == n_stock, "Klondike mode: the stock click refused with a column empty")
         game.keypressed("return", false)   -- OK
         k.tab[7] = col7
+        -- A single click sends a card; clicking it again sends it on.
+        local tbl = require("game.table")
+        local function click_top(col)
+            local cs = tbl.pile_cards(game.layout(), k, "tab", col)
+            local c = cs[#cs]
+            game.mousepressed(c.x + 10, c.y + 10, "left", 1)
+            game.mousereleased(c.x + 10, c.y + 10, "left")
+            game.update(0.2); game.draw()
+        end
+        local saved = { k.tab[1], k.tab[2], k.tab[3] }
+        k.tab[1] = { C(10, 3) }                  -- 10S
+        k.tab[2] = { C(10, 2) }                  -- 10H
+        k.tab[3] = { C(5, 2, false), C(9, 3) }   -- 9S on a face-down card
+        click_top(3)
+        check(#k.tab[1] == 2 and k.tab[1][2].rank == 9 and #k.tab[3] == 1, "single click: 9S onto 10S")
+        click_top(1)
+        check(#k.tab[1] == 1 and #k.tab[2] == 2 and k.tab[2][2].rank == 9, "clicked again: on to 10H")
+        click_top(2)
+        check(#k.tab[1] == 2 and #k.tab[2] == 1, "and round again to 10S")
+        local n_moves = k.moves
+        local cs = tbl.pile_cards(game.layout(), k, "tab", 2)
+        game.mousepressed(cs[1].x + 10, cs[1].y + 10, "left", 1)
+        game.mousemoved(cs[1].x + 40, cs[1].y + 60)
+        game.mousereleased(cs[1].x + 40, cs[1].y + 60, "left")
+        check(k.moves == n_moves, "a drag that goes nowhere doesn't count as a click")
+        k.tab[1], k.tab[2], k.tab[3] = saved[1], saved[2], saved[3]
         game.mousepressed(game.layout().stock.x + 10, game.layout().stock.y + 10, "left", 1)
         game.quit()
         check(#(sp.storage_read("klondike_saved") or "") > 50, "its game saved under its own name")

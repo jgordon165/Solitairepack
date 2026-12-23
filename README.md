@@ -126,6 +126,11 @@ rules (`scripts/game/win7.lua`):
 - **Unlimited undo**, back to the deal (Ctrl+Z / Backspace, Game > Undo).
 - **Hints** (H, or Game > Hint): the cards to move light up, then where
   they go; press again for the next. "No more moves" offers a new deal.
+- **Single click** (from Windows 7 Spider): click a card or run without
+  dragging it, and it slides to the best place it can go: a foundation
+  (for one card), then a column whose top card is the same suit, then any
+  column that takes it, then an empty column. Click it again to send it on
+  to the next place, round and round. The Klondike mode does this too.
 - **Cards turn up by themselves** when uncovered, and **auto-complete**:
   once every card is face up and the stock is used, the rest goes up on
   its own.
