@@ -888,8 +888,9 @@ local function draw_glide()
     t = 1 - (1 - t) * (1 - t)   -- easing out
     for k, c in ipairs(glide.run) do
         local f, d = glide.from[k], glide.to[k]
-        local x = f.x + (d.x - f.x) * t
-        local y = f.y + (d.y - f.y) * t
+        -- Whole pixels: the drawing calls take integers.
+        local x = math.floor(f.x + (d.x - f.x) * t + 0.5)
+        local y = math.floor(f.y + (d.y - f.y) * t + 0.5)
         decor.shadow(k == 1 and "lifted" or "overlap", x, y, cards.W, cards.H)
         cards.draw_face(c, x, y)
     end

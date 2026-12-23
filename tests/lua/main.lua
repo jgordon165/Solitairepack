@@ -762,6 +762,21 @@ if game and game.current then
         k.tab[1] = { C(10, 3) }                  -- 10S
         k.tab[2] = { C(10, 2) }                  -- 10H
         k.tab[3] = { C(5, 2, false), C(9, 3) }   -- 9S on a face-down card
+        -- Drawn partway through the slide too (it once drew at fractional
+        -- positions, a script error).
+        do
+            local cs = tbl.pile_cards(game.layout(), k, "tab", 3)
+            local c = cs[#cs]
+            game.mousepressed(c.x + 10, c.y + 10, "left", 1)
+            game.mousereleased(c.x + 10, c.y + 10, "left")
+            local drew = true
+            for _ = 1, 5 do
+                game.update(0.023)
+                drew = drew and pcall(game.draw)
+            end
+            check(drew, "single click: the slide draws at every step")
+            game.keypressed("backspace", false)   -- undo it
+        end
         click_top(3)
         check(#k.tab[1] == 2 and k.tab[1][2].rank == 9 and #k.tab[3] == 1, "single click: 9S onto 10S")
         click_top(1)
