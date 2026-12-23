@@ -127,6 +127,25 @@ void Video::fill(int x, int y, int w, int h, uint8_t r, uint8_t g, uint8_t b, ui
     SDL_RenderFillRect(ren_, &rc);
 }
 
+bool Video::invert(int x, int y, int w, int h) {
+    // New colour = 1 - old colour; alpha kept.
+    static const SDL_BlendMode kInvert = SDL_ComposeCustomBlendMode(
+        SDL_BLENDFACTOR_ONE_MINUS_DST_COLOR, SDL_BLENDFACTOR_ZERO, SDL_BLENDOPERATION_ADD,
+        SDL_BLENDFACTOR_ZERO, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
+    const SDL_Rect rc{x, y, w, h};
+    bool inverted = SDL_SetRenderDrawBlendMode(ren_, kInvert) == 0;
+    if (inverted) {
+        SDL_SetRenderDrawColor(ren_, 255, 255, 255, 255);
+        inverted = SDL_RenderFillRect(ren_, &rc) == 0;
+    }
+    SDL_SetRenderDrawBlendMode(ren_, SDL_BLENDMODE_BLEND);
+    if (!inverted) {
+        SDL_SetRenderDrawColor(ren_, 0, 0, 128, 140);
+        SDL_RenderFillRect(ren_, &rc);
+    }
+    return inverted;
+}
+
 int Video::textWidth(const std::string& s, int scale, Font font) {
     if (s.empty()) return 0;
     if (font == Font::Small) return static_cast<int>(s.size()) * 4 * scale - scale;

@@ -291,6 +291,13 @@ int l_fill(lua_State* L) {
     return 0;
 }
 
+// sp.invert(x, y, w, h): the negative of what's there. Returns whether it
+// could (otherwise it's shaded).
+int l_invert(lua_State* L) {
+    lua_pushboolean(L, eng(L)->video.invert(iarg(L, 1), iarg(L, 2), iarg(L, 3), iarg(L, 4)));
+    return 1;
+}
+
 Video::Font fontArg(lua_State* L, int i) {
     const char* f = luaL_optstring(L, i, "small");
     return std::string(f) == "system" ? Video::Font::System : Video::Font::Small;
@@ -448,7 +455,7 @@ void registerLuaApi(lua_State* L, Engine* e) {
         {"has_data", l_has_data}, {"module", l_module}, {"resources", l_resources},
         {"bitmap", l_bitmap}, {"string", l_string}, {"dialog", l_dialog}, {"menu", l_menu}, {"exe_string", l_exe_string},
         {"storage_read", l_storage_read}, {"storage_write", l_storage_write},
-        {"canvas", l_canvas}, {"clear", l_clear}, {"clip", l_clip}, {"fill", l_fill}, {"text", l_text},
+        {"canvas", l_canvas}, {"clear", l_clear}, {"clip", l_clip}, {"fill", l_fill}, {"invert", l_invert}, {"text", l_text},
         {"text_width", l_text_width}, {"draw", l_draw},
         {"key_down", l_key_down}, {"ticks", l_ticks}, {"title", l_title},
         {"quit", l_quit}, {"log", l_log},

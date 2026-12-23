@@ -749,32 +749,56 @@ if game and game.current then
         check(#k.stock == n_stock, "Klondike mode: the stock click refused with a column empty")
         game.keypressed("return", false)   -- OK
         k.tab[7] = col7
-        -- A single click sends a card; clicking it again sends it on.
+        -- A single click picks a card (shown as its negative, with the
+        -- places it can go); a click on one of those moves it there.
         local tbl = require("game.table")
-        local function click_top(col)
-            local cs = tbl.pile_cards(game.layout(), k, "tab", col)
-            local c = cs[#cs]
-            game.mousepressed(c.x + 10, c.y + 10, "left", 1)
-            game.mousereleased(c.x + 10, c.y + 10, "left")
-            game.update(0.2); game.draw()
+        local function click_at(kind, col, which)
+            local cs = tbl.pile_cards(game.layout(), k, kind, col)
+            local c = cs[which or #cs]
+            local x, y
+            if c then x, y = c.x + 10, c.y + 10 else
+                x, y = tbl.pile_base(game.layout(), kind, col); x, y = x + 10, y + 10
+            end
+            game.mousepressed(x, y, "left", 1)
+            game.mousereleased(x, y, "left")
+            game.update(0.02)
+            return pcall(game.draw)
         end
-        local saved = { k.tab[1], k.tab[2], k.tab[3] }
+        local saved = {}
+        for t = 1, 7 do saved[t] = k.tab[t] end
         k.tab[1] = { C(10, 3) }                  -- 10S
         k.tab[2] = { C(10, 2) }                  -- 10H
         k.tab[3] = { C(5, 2, false), C(9, 3) }   -- 9S on a face-down card
-        click_top(3)
-        check(#k.tab[1] == 2 and k.tab[1][2].rank == 9 and #k.tab[3] == 1, "single click: 9S onto 10S")
-        click_top(1)
-        check(#k.tab[1] == 1 and #k.tab[2] == 2 and k.tab[2][2].rank == 9, "clicked again: on to 10H")
-        click_top(2)
-        check(#k.tab[1] == 2 and #k.tab[2] == 1, "and round again to 10S")
+        for t = 4, 7 do k.tab[t] = { C(2, 2, false), C(13, t % 4) } end   -- Kings: nowhere to go
         local n_moves = k.moves
+        check(click_at("tab", 3), "single click: drawn with the 9S picked")
+        check(k.moves == n_moves and #k.tab[3] == 2, "a click only picks the card")
+        check(click_at("tab", 2), "drawn after the second click")
+        check(#k.tab[2] == 2 and k.tab[2][2].rank == 9 and #k.tab[3] == 1, "the second click, on 10H: moved there")
+        -- Picked, then a click somewhere it can't go: let go, nothing moves.
+        click_at("tab", 2)                       -- pick the 9S again
+        n_moves = k.moves
+        click_at("tab", 4)
+        click_at("tab", 1)                       -- 10S: but nothing's picked now
+        check(k.moves == n_moves and #k.tab[1] == 1, "a click elsewhere lets go of it")
+        -- A click on the picked card again lets go too.
+        click_at("tab", 2)
+        click_at("tab", 2)
+        click_at("tab", 1)
+        check(k.moves == n_moves and #k.tab[1] == 1, "a click on it again lets go")
+        -- Picked, then the stock dealt: no longer picked.
+        click_at("tab", 2)
+        pcall(game.mousepressed, game.layout().stock.x + 10, game.layout().stock.y + 10, "left", 1)
+        game.mousereleased(game.layout().stock.x + 10, game.layout().stock.y + 10, "left")
+        n_moves = k.moves
+        click_at("tab", 1)
+        check(k.moves == n_moves and #k.tab[1] == 1, "dealing lets go of it")
         local cs = tbl.pile_cards(game.layout(), k, "tab", 2)
         game.mousepressed(cs[1].x + 10, cs[1].y + 10, "left", 1)
         game.mousemoved(cs[1].x + 40, cs[1].y + 60)
         game.mousereleased(cs[1].x + 40, cs[1].y + 60, "left")
         check(k.moves == n_moves, "a drag that goes nowhere doesn't count as a click")
-        k.tab[1], k.tab[2], k.tab[3] = saved[1], saved[2], saved[3]
+        for t = 1, 7 do k.tab[t] = saved[t] end
         game.mousepressed(game.layout().stock.x + 10, game.layout().stock.y + 10, "left", 1)
         game.quit()
         check(#(sp.storage_read("klondike_saved") or "") > 50, "its game saved under its own name")

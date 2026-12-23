@@ -186,6 +186,17 @@ function M.draw(card, x, y, back_id)
     if card.up then M.draw_face(card, x, y) else M.draw_back(back_id, x, y) end
 end
 
+-- The negative of a card-shaped area w x h (one card, or a fanned run as
+-- one block), its rounded corners left alone. The pieces don't overlap, so
+-- nothing is inverted twice.
+function M.invert(x, y, w, h)
+    h = h or M.H
+    w = w or M.W
+    sp.invert(x + 2, y, w - 4, h)
+    sp.invert(x + 1, y + 1, 1, h - 2); sp.invert(x + w - 2, y + 1, 1, h - 2)
+    sp.invert(x, y + 2, 1, h - 4); sp.invert(x + w - 1, y + 2, 1, h - 4)
+end
+
 -- An empty pile's place: the dotted outline (bitmap 53), or the stock's X
 -- or O.
 function M.draw_empty(x, y, mark)
